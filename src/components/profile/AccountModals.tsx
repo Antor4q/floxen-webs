@@ -9,7 +9,7 @@ interface AccountModalsProps {
 }
 
 /* =========================
-   Common Modal
+   Common Modal done account modals
 ========================= */
 
 interface ModalProps {
