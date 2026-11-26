@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 import ReduxProvider from "../redux/reduxProvider";
-
-// import ClientLayout from "../components/shared/ClientLayout";
-
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,13 +30,20 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="selection:bg-violet-400 selection:text-white">
-        {/* <ClientLayout> {children} </ClientLayout> */}
-      
-        <ReduxProvider>
+        <ReduxProvider>{children}</ReduxProvider>
 
-        {children}
-        </ReduxProvider>
-       
+        <Toaster
+          theme="dark"
+          position="top-right"
+          toastOptions={{
+            style: {
+              background: "#0b0b0b",
+              border: "1px solid rgba(255,255,255,.1)",
+              color: "#fff",
+              borderRadius: "16px",
+            },
+          }}
+        />
       </body>
     </html>
   );

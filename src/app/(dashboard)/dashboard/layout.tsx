@@ -1,24 +1,25 @@
-"use client"
 import NavbarDash from "@/src/components/dashboard/navigationDash/NavbarDash";
 import Sidebar from "@/src/components/dashboard/navigationDash/Sidebar";
-import { usePathname } from "next/navigation";
+import RoleGuard from "@/src/redux/auth/RoleGuard";
+import { DASHBOARD_ROLES } from "@/src/components/lib/roles";
+
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
 const DashboardLayout = ({ children }: DashboardLayoutProps) => {
-  const pathname = usePathname();
-  pathname === "/dashboard";
   return (
-    <div className="flex min-h-screen">
-      <Sidebar />
+    <RoleGuard allowed={DASHBOARD_ROLES}>
+      <div className="flex min-h-screen">
+        <Sidebar />
 
-      <div className="flex-1">
-        <NavbarDash />
-        {children}
+        <div className="min-w-0 flex-1">
+          <NavbarDash />
+          {children}
+        </div>
       </div>
-    </div>
+    </RoleGuard>
   );
 };
 

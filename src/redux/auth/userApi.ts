@@ -60,8 +60,9 @@ const userApi = baseApi.injectEndpoints({
     }),
 
     // ---------------- CURRENT LOGGED-IN USER ----------------
-   getMyProfile: builder.query<UserResponse, void>({
+  getMyProfile: builder.query<UserResponse, void>({
   query: () => ({ url: "/user/me", method: "GET" }),
+  providesTags: ["User"],
   async onQueryStarted(_, { dispatch, queryFulfilled }) {
     try {
       const { data } = await queryFulfilled;
