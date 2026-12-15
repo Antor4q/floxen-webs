@@ -1,6 +1,5 @@
 import { baseApi } from "../baseApi";
 
-
 export enum DesignCategory {
   TEMPLATE = "TEMPLATE",
   SCENE_3D = "SCENE_3D",
@@ -42,23 +41,63 @@ export interface IDesign {
   createdAt: string;
 }
 
+export interface IMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPage: number;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
+  meta?: IMeta;
+}
+
+export interface IDesignQueryParams {
+  searchTerm?: string;
+  category?: DesignCategory | "";
+  status?: DesignStatus | "";
+  isFree?: "true" | "false" | "";
+  sort?: string; // "-createdAt" | "createdAt" | "title" | "-title"
+  page?: number;
+  limit?: number;
 }
 
 export const designApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     createDesign: builder.mutation<ApiResponse<IDesign>, FormData>({
       query: (body) => ({
-        url: "/design/create", // tomar router prefix onujayi change koro
+        url: "/design/create",
         method: "POST",
-        body, // FormData dile Content-Type header manually set korbe na
+        body,
       }),
       invalidatesTags: ["Design"],
+    }),
+
+    getAllAdminDesigns: builder.query<
+      ApiResponse<IDesign[]>,
+      IDesignQueryParams | void
+    >({
+      query: (params) => {
+        // empty / undefined value gula bad dewa, jate backend filter() e faltu key na jay
+        const cleaned = Object.fromEntries(
+          Object.entries(params ?? {}).filter(
+            ([, v]) => v !== "" && v !== undefined && v !== null
+          )
+        );
+
+        return {
+          url: "/design/admin/all-design",
+          method: "GET",
+          params: cleaned,
+        };
+      },
+      providesTags: ["Design"],
     }),
   }),
 });
 
-export const { useCreateDesignMutation } = designApi;
+export const { useCreateDesignMutation, useGetAllAdminDesignsQuery } =
+  designApi;
