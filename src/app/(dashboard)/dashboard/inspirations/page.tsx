@@ -1,10 +1,11 @@
 import InspirationsTable from "@/src/components/dashboard/inspirations/InspirationsTable";
-import StatsCards from "@/src/components/dashboard/overview/StatsCards";
+import DesignStats from "@/src/components/dashboard/overview/DesignStats";
+
 
 const InspirationsPage = () => {
     return (
        <div className="p-14">
-                   <StatsCards/>
+                  <DesignStats/>
                    <div className="mt-8">
 
                    <InspirationsTable/>

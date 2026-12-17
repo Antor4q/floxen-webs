@@ -20,6 +20,14 @@ export const CATEGORY_LABELS: Record<DesignCategory, string> = {
   BACKGROUND: "Background",
 };
 
+export interface IDesignStats {
+  total: number;
+  PUBLISHED: number;
+  DRAFT: number;
+  ARCHIVED: number;
+  totalViews: number;
+}
+
 export interface IFileAsset {
   url: string;
   key: string;
@@ -112,6 +120,12 @@ deleteDesign: builder.mutation<ApiResponse<null>, string>({
   }),
   invalidatesTags: ["Design"], // delete hole table nijei refetch korbe
 }),
+
+getDesignStats: builder.query<ApiResponse<IDesignStats>, void>({
+  query: () => "/design/admin/stats",
+  providesTags: ["Design"],
+}),
+
   }),
 });
 
@@ -120,5 +134,6 @@ export const {
   useGetAllAdminDesignsQuery, 
   useUpdateDesignMutation ,
   useDeleteDesignMutation,
+  useGetDesignStatsQuery
 } =
   designApi;
