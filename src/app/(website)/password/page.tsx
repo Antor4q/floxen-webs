@@ -240,7 +240,7 @@ const PasswordPage = () => {
 
                   <div className="mt-2 flex justify-end">
                     <Link
-                      href="/forgot-password"
+                      href="/forgotPassword"
                       className="text-xs text-zinc-600 transition hover:text-white"
                     >
                       Forgot Password?

@@ -5,16 +5,20 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { FileArchive, Film, ImageIcon, Loader2, X } from "lucide-react";
+import { toast } from "sonner";
 import type { AppDispatch, RootState } from "@/src/redux/store";
-
 import {
   CATEGORY_LABELS,
   DesignCategory,
   DesignStatus,
   useCreateDesignMutation,
+  useUpdateDesignMutation,
+  type IDesign,
 } from "@/src/redux/design/designApi";
-import { closeCreateModal } from "@/src/redux/design/designSlice";
-import { toast } from "sonner";
+import {
+  closeCreateModal,
+  closeEditModal,
+} from "@/src/redux/design/designSlice";
 
 /* Backend multer + zod config er sathe match */
 const MAX_SIZE = 200 * 1024 * 1024;
@@ -85,33 +89,61 @@ const extractError = (err: any): string => {
   return data?.message || "Kichu ekta vul hoyeche, abar try koro";
 };
 
+/* ================= Wrapper ================= */
 export default function CreatePromptModal() {
-  const dispatch = useDispatch<AppDispatch>();
-  const open = useSelector((s: RootState) => s.design.createModalOpen);
-  const [createDesign, { isLoading }] = useCreateDesignMutation();
-
+  const { createModalOpen, editingDesign } = useSelector(
+    (s: RootState) => s.design
+  );
   const mounted = useIsClient();
-  const [form, setForm] = useState(initialForm);
+
+  if (!mounted || (!createModalOpen && !editingDesign)) return null;
+
+  // key thakay create/edit er state mix hobe na
+  return (
+    <DesignForm key={editingDesign?._id ?? "new"} design={editingDesign} />
+  );
+}
+
+/* ================= Form ================= */
+function DesignForm({ design }: { design: IDesign | null }) {
+  const isEdit = Boolean(design);
+  const dispatch = useDispatch<AppDispatch>();
+  const [createDesign, { isLoading: creating }] = useCreateDesignMutation();
+  const [updateDesign, { isLoading: updating }] = useUpdateDesignMutation();
+  const isLoading = creating || updating;
+
+  const [form, setForm] = useState(() =>
+    design
+      ? {
+          title: design.title,
+          description: design.description ?? "",
+          category: design.category,
+          prompt: design.prompt ?? "",
+          tags: design.tags?.join(", ") ?? "",
+          technologies: design.technologies?.join(", ") ?? "",
+          isFree: design.isFree,
+          status: design.status,
+        }
+      : initialForm
+  );
   const [files, setFiles] = useState(initialFiles);
   const [thumbPreview, setThumbPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const closeModal = useCallback(() => {
+    dispatch(isEdit ? closeEditModal() : closeCreateModal());
+  }, [dispatch, isEdit]);
+
   const handleClose = useCallback(() => {
     if (isLoading) return; // upload cholar somoy close hobe na
-    dispatch(closeCreateModal());
-    setForm(initialForm);
-    setFiles(initialFiles);
-    setError(null);
-    setThumbPreview((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
-  }, [dispatch, isLoading]);
+    closeModal();
+  }, [isLoading, closeModal]);
 
   /* Esc diye close + body scroll lock */
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && handleClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -119,7 +151,14 @@ export default function CreatePromptModal() {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, handleClose]);
+  }, [handleClose]);
+
+  /* Object URL cleanup */
+  useEffect(() => {
+    return () => {
+      if (thumbPreview) URL.revokeObjectURL(thumbPreview);
+    };
+  }, [thumbPreview]);
 
   const setField = <K extends keyof typeof initialForm>(
     key: K,
@@ -138,13 +177,7 @@ export default function CreatePromptModal() {
     }
     setError(null);
     setFiles((p) => ({ ...p, [field]: file }));
-
-    if (field === "thumbnail") {
-      setThumbPreview((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return URL.createObjectURL(file);
-      });
-    }
+    if (field === "thumbnail") setThumbPreview(URL.createObjectURL(file));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -157,7 +190,6 @@ export default function CreatePromptModal() {
     const tags = toArray(form.tags);
     const technologies = toArray(form.technologies);
 
-    /* Backend zod schema er sathe same validation */
     if (title.length < LIMITS.title.min || title.length > LIMITS.title.max) {
       return setError(
         `Title ${LIMITS.title.min} theke ${LIMITS.title.max} character er moddhe hote hobe`
@@ -171,29 +203,45 @@ export default function CreatePromptModal() {
         `Description ${LIMITS.description.min} theke ${LIMITS.description.max} character er moddhe hote hobe`
       );
     }
-    if (prompt.length < LIMITS.prompt.min || prompt.length > LIMITS.prompt.max) {
+    // edit e prompt faka rakhle ager prompt-i thakbe
+    if (
+      (!isEdit || prompt) &&
+      (prompt.length < LIMITS.prompt.min || prompt.length > LIMITS.prompt.max)
+    ) {
       return setError(
         `Prompt ${LIMITS.prompt.min} theke ${LIMITS.prompt.max} character er moddhe hote hobe`
       );
     }
-    if (tags.length > LIMITS.listItems || technologies.length > LIMITS.listItems) {
-      return setError(`Tags ba technologies ${LIMITS.listItems} tar beshi hobe na`);
+    if (
+      tags.length > LIMITS.listItems ||
+      technologies.length > LIMITS.listItems
+    ) {
+      return setError(
+        `Tags ba technologies ${LIMITS.listItems} tar beshi hobe na`
+      );
     }
-    if ([...tags, ...technologies].some((t) => t.length > LIMITS.listItemLength)) {
+    if (
+      [...tags, ...technologies].some((t) => t.length > LIMITS.listItemLength)
+    ) {
       return setError(
         `Prottek tag/technology ${LIMITS.listItemLength} character er moddhe hote hobe`
       );
     }
-    if (!files.thumbnail || !files.previewVideo || !files.sourceFile) {
-      return setError("Thumbnail, preview video ar source file (zip) tinta-i lagbe");
+    // file required sudhu create e
+    if (
+      !isEdit &&
+      (!files.thumbnail || !files.previewVideo || !files.sourceFile)
+    ) {
+      return setError(
+        "Thumbnail, preview video ar source file (zip) tinta-i lagbe"
+      );
     }
 
-    /* Backend: multer -> req.body.data (JSON string) + files */
     const data = {
       title,
       description,
       category: form.category,
-      prompt,
+      prompt: prompt || undefined,
       tags,
       technologies,
       isFree: form.isFree,
@@ -202,26 +250,30 @@ export default function CreatePromptModal() {
 
     const formData = new FormData();
     formData.append("data", JSON.stringify(data));
-    formData.append("thumbnail", files.thumbnail);
-    formData.append("previewVideo", files.previewVideo);
-    formData.append("sourceFile", files.sourceFile);
+    Object.entries(files).forEach(([key, file]) => {
+      if (file) formData.append(key, file);
+    });
 
-   try {
-  const res = await createDesign(formData).unwrap();
-  toast.success(res?.message || "Design created successfully", {
-    description: `"${title}" upload hoyeche.`,
-  });
-  handleClose();
-} catch (err: any) {
-  const message = extractError(err);
-  setError(message); // modal er vitore red box
-  toast.error("Upload fail hoyeche", { description: message });
-}
+    try {
+      const res = design
+        ? await updateDesign({ id: design._id, body: formData }).unwrap()
+        : await createDesign(formData).unwrap();
+
+      toast.success(
+        res?.message || (isEdit ? "Design updated" : "Design created"),
+        { description: `"${title}" save hoyeche.` }
+      );
+      closeModal();
+    } catch (err: any) {
+      const message = extractError(err);
+      setError(message);
+      toast.error(isEdit ? "Update fail hoyeche" : "Upload fail hoyeche", {
+        description: message,
+      });
+    }
   };
 
-  if (!mounted || !open) return null;
-
-  /* Portal: header er backdrop-blur fixed element er positioning bhenge dey, tai body te render */
+  /* Portal: header er backdrop-blur fixed positioning bhenge dey, tai body te render */
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       {/* Overlay */}
@@ -235,14 +287,19 @@ export default function CreatePromptModal() {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 px-7 py-5">
           <div>
-            <h2 className="text-xl font-semibold text-white">Create Prompt</h2>
+            <h2 className="text-xl font-semibold text-white">
+              {isEdit ? "Edit Design" : "Create Prompt"}
+            </h2>
             <p className="mt-1 text-sm text-zinc-500">
-              Notun design, prompt ar source file upload koro.
+              {isEdit
+                ? "Ja change korte chao sudhu seta update koro."
+                : "Notun design, prompt ar source file upload koro."}
             </p>
           </div>
           <button
             type="button"
             onClick={handleClose}
+            aria-label="Close"
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-zinc-400 transition hover:bg-white/[0.06] hover:text-white"
           >
             <X size={18} />
@@ -254,7 +311,10 @@ export default function CreatePromptModal() {
           onSubmit={handleSubmit}
           className="flex-1 space-y-5 overflow-y-auto px-7 py-6"
         >
-          <Field label="Title" hint={`${form.title.trim().length}/${LIMITS.title.max}`}>
+          <Field
+            label="Title"
+            hint={`${form.title.trim().length}/${LIMITS.title.max}`}
+          >
             <input
               className={inputCls}
               placeholder="Cinematic Hero Section"
@@ -319,7 +379,11 @@ export default function CreatePromptModal() {
             <textarea
               rows={6}
               className={`${inputCls} font-mono`}
-              placeholder="Full AI prompt ekhane paste koro..."
+              placeholder={
+                isEdit
+                  ? "Faka rakhle ager prompt-i thakbe"
+                  : "Full AI prompt ekhane paste koro..."
+              }
               maxLength={LIMITS.prompt.max}
               value={form.prompt}
               onChange={(e) => setField("prompt", e.target.value)}
@@ -381,16 +445,16 @@ export default function CreatePromptModal() {
           <div className="grid gap-4 sm:grid-cols-3">
             <FileBox
               label="Thumbnail"
-              hint="JPG, PNG, WEBP"
+              hint={isEdit ? "Change korte click" : "JPG, PNG, WEBP"}
               accept={ALLOWED.thumbnail.join(",")}
               icon={<ImageIcon size={20} />}
               file={files.thumbnail}
-              preview={thumbPreview}
+              preview={thumbPreview ?? design?.thumbnail?.url}
               onChange={(f) => handleFile("thumbnail", f)}
             />
             <FileBox
               label="Preview Video"
-              hint="MP4, WEBM"
+              hint={isEdit ? "Change korte click" : "MP4, WEBM"}
               accept={ALLOWED.previewVideo.join(",")}
               icon={<Film size={20} />}
               file={files.previewVideo}
@@ -398,7 +462,7 @@ export default function CreatePromptModal() {
             />
             <FileBox
               label="Source File"
-              hint="ZIP only"
+              hint={isEdit ? "Change korte click" : "ZIP only"}
               accept={ALLOWED.sourceFile.join(",")}
               icon={<FileArchive size={20} />}
               file={files.sourceFile}
@@ -429,7 +493,11 @@ export default function CreatePromptModal() {
               className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#8762F5] to-[#A77DF3] px-6 py-3 text-sm font-medium text-white shadow-[0_10px_35px_rgba(135,98,245,.25)] transition-all duration-300 hover:shadow-[0_15px_45px_rgba(135,98,245,.45)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isLoading && <Loader2 size={16} className="animate-spin" />}
-              {isLoading ? "Uploading..." : "Create Prompt"}
+              {isLoading
+                ? "Saving..."
+                : isEdit
+                  ? "Save Changes"
+                  : "Create Prompt"}
             </button>
           </div>
         </form>

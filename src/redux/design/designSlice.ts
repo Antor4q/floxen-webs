@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import type { DesignCategory, DesignStatus } from "./designApi";
+import type { DesignCategory, DesignStatus, IDesign } from "./designApi";
 
 interface DeleteTarget {
   id: string;
@@ -10,13 +10,13 @@ interface DesignState {
   // Create modal
   createModalOpen: boolean;
 
-  // Edit: null mane edit modal bondho, id thakle oi design edit hocche
-  editingId: string | null;
+  // Edit: null mane edit bondho, design thakle oi design edit hocche
+  editingDesign: IDesign | null;
 
   // Delete confirm: null mane bondho
   deleteTarget: DeleteTarget | null;
 
-  // List filters (design list page e kaje lagbe)
+  // List filters
   filters: {
     search: string;
     category: DesignCategory | "ALL";
@@ -27,7 +27,7 @@ interface DesignState {
 
 const initialState: DesignState = {
   createModalOpen: false,
-  editingId: null,
+  editingDesign: null,
   deleteTarget: null,
   filters: { search: "", category: "ALL", status: "ALL", page: 1 },
 };
@@ -38,16 +38,18 @@ const designSlice = createSlice({
   reducers: {
     openCreateModal: (state) => {
       state.createModalOpen = true;
+      state.editingDesign = null;
     },
     closeCreateModal: (state) => {
       state.createModalOpen = false;
     },
 
-    openEditModal: (state, action: PayloadAction<string>) => {
-      state.editingId = action.payload;
+    openEditModal: (state, action: PayloadAction<IDesign>) => {
+      state.editingDesign = action.payload;
+      state.createModalOpen = false;
     },
     closeEditModal: (state) => {
-      state.editingId = null;
+      state.editingDesign = null;
     },
 
     openDeleteModal: (state, action: PayloadAction<DeleteTarget>) => {
@@ -59,13 +61,19 @@ const designSlice = createSlice({
 
     setSearch: (state, action: PayloadAction<string>) => {
       state.filters.search = action.payload;
-      state.filters.page = 1; // filter change hole page 1 e ferot
+      state.filters.page = 1;
     },
-    setCategoryFilter: (state, action: PayloadAction<DesignState["filters"]["category"]>) => {
+    setCategoryFilter: (
+      state,
+      action: PayloadAction<DesignState["filters"]["category"]>
+    ) => {
       state.filters.category = action.payload;
       state.filters.page = 1;
     },
-    setStatusFilter: (state, action: PayloadAction<DesignState["filters"]["status"]>) => {
+    setStatusFilter: (
+      state,
+      action: PayloadAction<DesignState["filters"]["status"]>
+    ) => {
       state.filters.status = action.payload;
       state.filters.page = 1;
     },

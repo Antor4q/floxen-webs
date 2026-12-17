@@ -2,12 +2,21 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
-import { Search, ChevronDown, Eye, Pencil, Trash2 } from "lucide-react";
-import { CATEGORY_LABELS, DesignCategory, DesignStatus, useGetAllAdminDesignsQuery } from "@/src/redux/design/designApi";
+import { useDispatch } from "react-redux";
+import { Search, ChevronDown, Pencil, Trash2 } from "lucide-react";
+import type { AppDispatch } from "@/src/redux/store";
+import {
+  CATEGORY_LABELS,
+  DesignCategory,
+  DesignStatus,
+  useGetAllAdminDesignsQuery,
+} from "@/src/redux/design/designApi";
+import {
+  openDeleteModal,
+  openEditModal,
+} from "@/src/redux/design/designSlice";
 import { useDebounce } from "../../hooks/useDebounce";
-
-
-
+import DeleteDesignModal from "../../shared/DeleteDesignModal";
 
 const LIMIT = 10;
 
@@ -97,6 +106,7 @@ export default function InspirationsTable() {
   const [selected, setSelected] = useState<string[]>([]);
 
   const debouncedSearch = useDebounce(search, 500);
+  const dispatch = useDispatch<AppDispatch>();
 
   const { data, isLoading, isFetching, isError } = useGetAllAdminDesignsQuery({
     searchTerm: debouncedSearch,
@@ -112,6 +122,11 @@ export default function InspirationsTable() {
   const meta = data?.meta;
   const totalPage = meta?.totalPage ?? 1;
 
+  // sesh page er sesh item delete korle ager page e jabe
+  if (!isFetching && meta && page > Math.max(totalPage, 1)) {
+    setPage(Math.max(totalPage, 1));
+  }
+
   // filter change holei page 1 e fire
   const withReset =
     <T,>(setter: (v: T) => void) =>
@@ -120,6 +135,16 @@ export default function InspirationsTable() {
       setPage(1);
       setSelected([]);
     };
+
+  const clearAll = () => {
+    setSearch("");
+    setCategory("");
+    setStatus("");
+    setIsFree("");
+    setSort("-createdAt");
+    setPage(1);
+    setSelected([]);
+  };
 
   const pageNumbers = useMemo(
     () => getPageNumbers(page, totalPage),
@@ -196,14 +221,8 @@ export default function InspirationsTable() {
 
         {(search || category || status || isFree) && (
           <button
-            onClick={() => {
-              setSearch("");
-              setCategory("");
-              setStatus("");
-              setIsFree("");
-              setSort("-createdAt");
-              setPage(1);
-            }}
+            type="button"
+            onClick={clearAll}
             className="h-10 rounded-xl px-3 text-sm text-violet-400 hover:text-violet-300"
           >
             Clear all
@@ -212,7 +231,11 @@ export default function InspirationsTable() {
       </div>
 
       {/* ================= Table ================= */}
-      <div className={isFetching && !isLoading ? "opacity-60 transition" : ""}>
+      <div
+        className={`overflow-x-auto ${
+          isFetching && !isLoading ? "opacity-60 transition" : ""
+        }`}
+      >
         <table className="w-full">
           <thead className="border-b border-[#1B2230]">
             <tr className="text-left text-[12px] uppercase tracking-wide text-[#727B8B]">
@@ -245,7 +268,10 @@ export default function InspirationsTable() {
 
             {isError && (
               <tr>
-                <td colSpan={8} className="py-16 text-center text-sm text-red-400">
+                <td
+                  colSpan={8}
+                  className="py-16 text-center text-sm text-red-400"
+                >
                   Data load korte problem hoyeche. Abar try koro.
                 </td>
               </tr>
@@ -253,7 +279,10 @@ export default function InspirationsTable() {
 
             {!isLoading && !isError && designs.length === 0 && (
               <tr>
-                <td colSpan={8} className="py-16 text-center text-sm text-[#7F8797]">
+                <td
+                  colSpan={8}
+                  className="py-16 text-center text-sm text-[#7F8797]"
+                >
                   Kono design pawa jayni.
                 </td>
               </tr>
@@ -293,7 +322,9 @@ export default function InspirationsTable() {
                   <div className="flex items-center gap-2 text-sm text-white">
                     <span
                       className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: CATEGORY_COLORS[item.category] }}
+                      style={{
+                        backgroundColor: CATEGORY_COLORS[item.category],
+                      }}
                     />
                     {CATEGORY_LABELS[item.category]}
                   </div>
@@ -328,13 +359,24 @@ export default function InspirationsTable() {
 
                 <td>
                   <div className="flex items-center justify-center gap-3">
-                    <button className="text-[#AAB3C2] transition hover:text-white">
-                      <Eye size={17} />
-                    </button>
-                    <button className="text-[#AAB3C2] transition hover:text-white">
+                    <button
+                      type="button"
+                      aria-label="Edit design"
+                      onClick={() => dispatch(openEditModal(item))}
+                      className="text-[#AAB3C2] transition hover:text-white"
+                    >
                       <Pencil size={17} />
                     </button>
-                    <button className="text-red-500 transition hover:text-red-400">
+                    <button
+                      type="button"
+                      aria-label="Delete design"
+                      onClick={() =>
+                        dispatch(
+                          openDeleteModal({ id: item._id, title: item.title })
+                        )
+                      }
+                      className="text-red-500 transition hover:text-red-400"
+                    >
                       <Trash2 size={17} />
                     </button>
                   </div>
@@ -354,6 +396,7 @@ export default function InspirationsTable() {
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#202838] bg-[#10151D] text-[#8B93A5] disabled:opacity-40"
@@ -368,6 +411,7 @@ export default function InspirationsTable() {
               </span>
             ) : (
               <button
+                type="button"
                 key={p}
                 onClick={() => setPage(p)}
                 className={`flex h-9 w-9 items-center justify-center rounded-lg text-sm ${
@@ -382,6 +426,7 @@ export default function InspirationsTable() {
           )}
 
           <button
+            type="button"
             disabled={page >= totalPage}
             onClick={() => setPage((p) => p + 1)}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#202838] bg-[#10151D] text-[#8B93A5] disabled:opacity-40"
@@ -390,6 +435,8 @@ export default function InspirationsTable() {
           </button>
         </div>
       </div>
+
+      <DeleteDesignModal />
     </div>
   );
 }

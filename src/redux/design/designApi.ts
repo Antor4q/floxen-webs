@@ -39,6 +39,7 @@ export interface IDesign {
   isFree: boolean;
   status: DesignStatus;
   createdAt: string;
+  prompt?: string;
 }
 
 export interface IMeta {
@@ -96,8 +97,28 @@ export const designApi = baseApi.injectEndpoints({
       },
       providesTags: ["Design"],
     }),
+    updateDesign: builder.mutation<ApiResponse<IDesign>, { id: string; body: FormData }>({
+  query: ({ id, body }) => ({
+    url: `/design/update-design/${id}`,
+    method: "PATCH", // backend-e PUT hole PUT dio
+    body,
+  }),
+  invalidatesTags: ["Design"],
+}),
+deleteDesign: builder.mutation<ApiResponse<null>, string>({
+  query: (id) => ({
+    url: `/design/delete-design/${id}`,
+    method: "DELETE",
+  }),
+  invalidatesTags: ["Design"], // delete hole table nijei refetch korbe
+}),
   }),
 });
 
-export const { useCreateDesignMutation, useGetAllAdminDesignsQuery } =
+export const { 
+  useCreateDesignMutation, 
+  useGetAllAdminDesignsQuery, 
+  useUpdateDesignMutation ,
+  useDeleteDesignMutation,
+} =
   designApi;
