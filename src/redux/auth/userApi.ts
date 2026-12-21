@@ -1,6 +1,7 @@
-import { IsActive, IUser, Role } from "@/src/components/shared/types";
+import { IPlan, IsActive, IUser, Role } from "@/src/components/shared/types";
 import { baseApi } from "../baseApi";
 import { setUser, clearUser } from "./userSlice"; // ⚠️ tomar slice er actual path/naam
+import { IMeta } from "../design/designApi";
 
 interface CreateUserPayload {
   name: string;
@@ -30,10 +31,20 @@ interface UserResponse {
   data: IUser;
 }
 
-interface UsersResponse {
+export interface IUserQueryParams {
+  searchTerm?: string;
+  isActive?: IsActive;
+  plan?: `${IPlan}`; // "FREE" | "PREMIUM"
+  page?: number;
+  limit?: number;
+}
+
+// UsersResponse-e meta add koro
+export interface UsersResponse {
   success: boolean;
   message: string;
   data: IUser[];
+  meta: IMeta;
 }
 
 interface DeleteUserResponse {
@@ -43,13 +54,18 @@ interface DeleteUserResponse {
 
 const userApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getAllUsers: builder.query<UsersResponse, void>({
-      query: () => ({
-        url: "/user/all-users",
-        method: "GET",
-      }),
-      providesTags: ["User"],
-    }),
+   getAllUsers: builder.query<UsersResponse, IUserQueryParams | void>({
+  query: (params) => {
+    // faka value bad dao, jate backend-e faltu key na jay
+    const cleaned = Object.fromEntries(
+      Object.entries(params ?? {}).filter(
+        ([, v]) => v !== "" && v !== undefined && v !== null
+      )
+    );
+    return { url: "/user/all-users", method: "GET", params: cleaned };
+  },
+  providesTags: ["User"], // tomar tag-er naam ja ache
+}),
 
     getSingleUser: builder.query<UserResponse, string>({
       query: (slug) => ({

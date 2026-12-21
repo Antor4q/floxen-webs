@@ -85,10 +85,7 @@ export const designApi = baseApi.injectEndpoints({
       invalidatesTags: ["Design"],
     }),
 
-    getAllAdminDesigns: builder.query<
-      ApiResponse<IDesign[]>,
-      IDesignQueryParams | void
-    >({
+    getAllAdminDesigns: builder.query<ApiResponse<IDesign[]>,IDesignQueryParams | void>({
       query: (params) => {
         // empty / undefined value gula bad dewa, jate backend filter() e faltu key na jay
         const cleaned = Object.fromEntries(

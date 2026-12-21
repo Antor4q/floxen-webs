@@ -19,7 +19,7 @@ export interface IUser {
   password?:string;
   authProvider?: "google"|"credentials";
   slug?: string;
-  
+
   picture?: string;
   isDeleted?: boolean;
   isActive?: IsActive;
