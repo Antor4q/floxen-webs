@@ -98,22 +98,23 @@ const userApi = baseApi.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
-    // updateUser: builder.mutation<UserResponse, UpdateUserRequest>({
-    //   query: ({ userId, data }) => ({
-    //     url: `/user/${userId}`,
-    //     method: "PATCH",
-    //     body: data,
-    //   }),
-    //   invalidatesTags: ["User", "Me"],
-    // }),
+   updateUserStatus: builder.mutation<{ success: boolean; message: string; data: IUser },{ id: string; isActive: IsActive }>({
+  query: ({ id, isActive }) => ({
+    url: `/user/update-user/${id}`,
+    method: "PATCH",
+    body: { isActive },
+  }),
+  invalidatesTags: ["User"], // table nijei refetch korbe
+}),
 
-    deleteUser: builder.mutation<DeleteUserResponse, string>({
-      query: (userId) => ({
-        url: `/user/${userId}`,
-        method: "DELETE",
-      }),
-      invalidatesTags: ["User"],
-    }),
+   deleteUser: builder.mutation<{ success: boolean; message: string; data: null },string>({
+  query: (id) => ({
+    url: `/user/${id}`,
+    method: "DELETE",
+  }),
+  invalidatesTags: ["User"], // table nijei refetch korbe
+}),
+
   }),
 });
 
@@ -123,8 +124,9 @@ export const {
   useGetMyProfileQuery,
   useLazyGetMyProfileQuery,
   useCreateUserMutation,
-  // useUpdateUserMutation,
+ 
   useDeleteUserMutation,
+  useUpdateUserStatusMutation,
 } = userApi;
 
 export default userApi;
