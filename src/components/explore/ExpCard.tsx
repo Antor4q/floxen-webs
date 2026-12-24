@@ -1,172 +1,83 @@
 "use client";
 
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-} from "framer-motion";
-import { useState } from "react";
-import { CopyIcon } from "lucide-react";
-import { ProjectM } from "./ExpModal";
-import GlassBadge from "../home/allData/GlassBadge";
-import LikeBadge from "../home/allData/LikeBadge";
+import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { Crown } from "lucide-react";
+import type { IDesign } from "@/src/redux/design/designApi";
 
 interface ExpCardProps {
-    project: ProjectM;
-   
+  project: IDesign;
+  index?: number; // reveal stagger-er jonno
 }
 
-const ExpCard = ({ project}: ExpCardProps) => {
+/* Plan tag: Free ar Paid alada style */
+const PlanTag = ({ isFree }: { isFree: boolean }) =>
+  isFree ? (
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+      Free
+    </span>
+  ) : (
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1 text-xs font-medium text-amber-300">
+      <Crown size={12} />
+      Paid
+    </span>
+  );
 
- const mouseX = useMotionValue(-300);
-const mouseY = useMotionValue(-300);
+const ExpCard = ({ project, index = 0 }: ExpCardProps) => {
+  /* Video sudhu screen-e thakle cholbe. 12+ video ek sathe chalale page slow hoy */
+  const videoRef = useRef<HTMLVideoElement>(null);
 
-const x = useSpring(mouseX, {
-  stiffness: 550,
-  damping: 35,
-  mass: 0.2,
-});
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
 
-const y = useSpring(mouseY, {
-  stiffness: 550,
-  damping: 35,
-  mass: 0.2,
-});
-
-const [hovered, setHovered] = useState(false);
-const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
-  const rect = e.currentTarget.getBoundingClientRect();
-
-  mouseX.set(e.clientX - rect.left);
-  mouseY.set(e.clientY - rect.top);
-};
-
-const handleEnter = (e: React.MouseEvent<HTMLDivElement>) => {
-  setHovered(true);
-  handleMove(e);
-};
-
-const handleLeave = () => {
-  setHovered(false);
-
-  mouseX.set(-300);
-  mouseY.set(-300);
-};
-
-
-
-    return (
-        <div
-                                key={project.id}
-   onMouseEnter={handleEnter}
-  onMouseMove={handleMove}
-  onMouseLeave={handleLeave}
-  className="
-    relative
-    p-2
-    group
-    overflow-hidden
-    cursor-pointer
-    rounded-3xl
-    border border-zinc-800
-    bg-[#0a0a0a]
-    transition-all
-    duration-300
-    hover:-translate-y-1
-  
-    hover:shadow-2xl
-    hover:backdrop-blur-2xl
-  "
-                                >
-
-                                {/* moving glow */}
-                                {/* Moving Glow */}
-<motion.div
-  className="pointer-events-none absolute inset-0 z-0"
-  animate={{
-    opacity: hovered ? 1 : 0,
-  }}
-  transition={{
-    duration: 0.18,
-  }}
->
-  <motion.div
-    style={{
-      x,
-      y,
-      translateX: "-50%",
-      translateY: "-50%",
-    }}
-    className="
-      absolute
-      h-[240px]
-      w-[240px]
-      rounded-full
-      blur-[70px]
-    "
-  >
-    <div
-      className="h-full w-full rounded-full"
-      style={{
-        background: `
-          radial-gradient(
-            circle,
-            rgba(255,255,255,.95) 0%,
-            rgba(167,125,243,.95) 18%,
-            rgba(135,98,245,.75) 45%,
-            rgba(135,98,245,.35) 70%,
-            transparent 100%
-          )
-        `,
-      }}
-    />
-  </motion.div>
-</motion.div>
-                                {/* -----------------------------moving glow---------------------- */}
-                               
-                                {/* Video */}
-                                <div className="relative h-[280px] z-40 rounded-2xl overflow-hidden">
-                                    <video
-                                    src={project.image}
-                                    autoPlay
-                                    loop
-                                    muted
-                                    playsInline
-                                    className="
-                                        w-full
-                                        h-full
-                                        object-cover
-                                        object-top
-                                        transition-transform
-                                        duration-500
-                                       
-                                    "
-                                    />
-
-                                    {/* Overlay */}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
-                                </div>
-
-                                {/* Content */}
-                                <div className="relative z-40 p-5">
-                                  
-                                    <div className="flex justify-between items-center">
-                                        <h3 className="text-lg mb-3 font-semibold text-white">
-                                        {project.title}
-                                    </h3>
-
-                                  
-                                    <GlassBadge text="Hero"/>
-                                  
-                                    </div>
-                                  
-                                   
-
-                                   
-
-                                </div>
-                                </div>
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) el.play().catch(() => {});
+        else el.pause();
+      },
+      { threshold: 0.25 }
     );
+
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    // Reveal animation alada wrapper-e, karon inner div-er hover:-translate-y
+    // framer-motion-er transform-er sathe conflict korbe
+    <motion.div
+      initial={{ opacity: 0, y: 28 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: index * 0.05, ease: "easeOut" }}
+    >
+      <div className="cursor-pointer overflow-hidden rounded-2xl border border-zinc-800 bg-[#0a0a0a] p-2 transition-all duration-300 hover:-translate-y-1 hover:border-zinc-600">
+        {/* Video: object-contain + 16/9, tai kono jayga cut hobe na */}
+        <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
+          <video
+            ref={videoRef}
+            src={project.previewVideo.url}
+            poster={project.thumbnail.url}
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-contain"
+          />
+        </div>
+
+        {/* Title + plan */}
+        <div className="flex items-center justify-between gap-3 px-2 pb-1 pt-3">
+          <h3 className="line-clamp-1 text-base font-semibold text-white">
+            {project.title}
+          </h3>
+
+          <PlanTag isFree={project.isFree} />
+        </div>
+      </div>
+    </motion.div>
+  );
 };
 
 export default ExpCard;

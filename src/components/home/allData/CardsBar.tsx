@@ -1,251 +1,132 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  useGetPublicDesignsQuery,
+  type DesignCategory,
+} from "@/src/redux/design/designApi";
 import ExpCard from "../../explore/ExpCard";
 
-type Project = {
-    id: number;
-    title: string;
-    category: string;
-    image: string;
-    premium: boolean;
-    likes: number;
-    prompt: string;
-}
+const LIMIT = 12;
 
+const gridCls =
+  "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
-const CardsBar = () => {
-        const projects: Project[] = [
-  {
-    id: 1,
-    title: "Pulse 3D",
-    category: "3D Website",
-    image: "/port2.mp4",
-    premium: false,
-    likes: 6,
-    prompt:
-      "Create a premium 3D landing page with cinematic visuals, modern typography, glassmorphism cards and smooth animations.",
-    
-  },
-  {
-    id: 2,
-    title: "Nova Studio",
-    category: "Agency Website",
-    image: "/auroraST.mp4",
-    premium: false,
-    likes: 12,
-    prompt:
-      "Create a creative agency website with bold typography, portfolio showcase and modern dark aesthetic.",
-    
-  },
-  {
-    id: 3,
-    title: "Aurora",
-    category: "Landing Page",
-    image: "/port3.mp4",
-    premium: false,
-    likes: 20,
-    prompt:
-      "Design a futuristic AI startup landing page with gradients and premium interactions.",
-    
-  },
-  {
-    id: 4,
-    title: "Motion Lab",
-    category: "Portfolio",
-    image: "/lumenTRa.mp4",
-    premium: false,
-    likes: 15,
-    prompt:
-      "Create a motion designer portfolio website with immersive transitions.",
-    
-  },
-  {
-    id: 5,
-    title: "Lazzat Choco",
-    category: "Luxury Brand",
-    image: "/aether2.mp4",
-    premium: false,
-    likes: 28,
-    prompt:
-      "Create a luxury chocolate brand website inspired by premium perfume and fashion brands.",
-    
-  },
-  {
-    id: 6,
-    title: "Flow AI",
-    category: "SaaS",
-    image: "/food.mp4",
-    premium: false,
-    likes: 8,
-    prompt:
-      "Build a modern AI SaaS landing page with dashboard previews and trust sections.",
-    
-  },
-  {
-    id: 7,
-    title: "Zen Commerce",
-    category: "Ecommerce",
-    image: "/vertext.mp4",
-    premium: false,
-    likes: 14,
-    prompt:
-      "Create a premium ecommerce website with luxury product presentation.",
-    
-  },
-  {
-    id: 8,
-    title: "Orbit Finance",
-    category: "Fintech",
-    image: "/car.mp4",
-    premium: false,
-    likes: 9,
-    prompt:
-      "Build a clean fintech dashboard with banking and analytics features.",
-    
-  },
-  {
-    id: 9,
-    title: "Neura AI",
-    category: "AI Product",
-    image: "/tra.mp4",
-    premium: false,
-    likes: 31,
-    prompt:
-      "Design a next generation AI platform with futuristic visual language.",
-    
-  },
-  
-  {
-    id: 10,
-    title: "Neura AI",
-    category: "AI Product",
-    image: "/tra.mp4",
-    premium: false,
-    likes: 31,
-    prompt:
-      "Design a next generation AI platform with futuristic visual language.",
-    
-  },
-  {
-    id: 11,
-    title: "Neura AI",
-    category: "AI Product",
-    image: "/tra.mp4",
-    premium: false,
-    likes: 31,
-    prompt:
-      "Design a next generation AI platform with futuristic visual language.",
-    
-  },
-  {
-    id: 12,
-    title: "Neura AI",
-    category: "AI Product",
-    image: "/tra.mp4",
-    premium: false,
-    likes: 31,
-    prompt:
-      "Design a next generation AI platform with futuristic visual language.",
-    
-  },
-  {
-    id: 13,
-    title: "Motion Lab",
-    category: "Portfolio",
-    image: "/lumenTRa.mp4",
-    premium: false,
-    likes: 15,
-    prompt:
-      "Create a motion designer portfolio website with immersive transitions.",
-    
-  },
-  {
-    id: 14,
-    title: "Motion Lab",
-    category: "Portfolio",
-    image: "/lumenTRa.mp4",
-    premium: false,
-    likes: 15,
-    prompt:
-      "Create a motion designer portfolio website with immersive transitions.",
-    
-  },
-  {
-    id: 15,
-    title: "Motion Lab",
-    category: "Portfolio",
-    image: "/lumenTRa.mp4",
-    premium: false,
-    likes: 15,
-    prompt:
-      "Create a motion designer portfolio website with immersive transitions.",
-    
-  },
-  {
-    id: 16,
-    title: "Motion Lab",
-    category: "Portfolio",
-    image: "/lumenTRa.mp4",
-    premium: false,
-    likes: 15,
-    prompt:
-      "Create a motion designer portfolio website with immersive transitions.",
-    
-  },
-  {
-    id: 17,
-    title: "Lazzat Choco",
-    category: "Luxury Brand",
-    image: "/aether2.mp4",
-    premium: false,
-    likes: 28,
-    prompt:
-      "Create a luxury chocolate brand website inspired by premium perfume and fashion brands.",
-    
-  },
-  {
-    id: 18,
-    title: "Lazzat Choco",
-    category: "Luxury Brand",
-    image: "/aether2.mp4",
-    premium: false,
-    likes: 28,
-    prompt:
-      "Create a luxury chocolate brand website inspired by premium perfume and fashion brands.",
-    
-  },
-  {
-    id: 19,
-    title: "Lazzat Choco",
-    category: "Luxury Brand",
-    image: "/aether2.mp4",
-    premium: false,
-    likes: 28,
-    prompt:
-      "Create a luxury chocolate brand website inspired by premium perfume and fashion brands.",
-    
-  },
-  {
-    id: 20,
-    title: "Lazzat Choco",
-    category: "Luxury Brand",
-    image: "/aether2.mp4",
-    premium: false,
-    likes: 28,
-    prompt:
-      "Create a luxury chocolate brand website inspired by premium perfume and fashion brands.",
-    
-  }
-];
-    return (
-        <div className="w-full h-full">
-            <div className="grid grid-cols-4 gap-4">
-                {
-                            projects.map((project) => 
-                              <ExpCard key={project.id} project={project}/>
-                            )
-                        }
-            </div>
-        </div>
+type Props = {
+  category: DesignCategory | "";
+  sort: string;
+};
+
+const CardsBar = ({ category, sort }: Props) => {
+  // parent key bodlale ei component remount hoy, tai page abar 1 theke shuru
+  const [page, setPage] = useState(1);
+
+  const { data, isLoading, isFetching, isError, refetch } =
+    useGetPublicDesignsQuery({ category, sort, page, limit: LIMIT });
+
+  const designs = data?.data ?? [];
+  const hasMore = data?.meta ? data.meta.page < data.meta.totalPage : false;
+
+  /* Scroll reveal: sentinel dekha gele porer page load hobe */
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    // error hole auto retry hobe na, na hole infinite loop hoye jabe
+    if (!el || !hasMore || isFetching || isError) return;
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setPage((p) => p + 1);
+      },
+      { rootMargin: "400px" } // niche pouchanor age-i load shuru
     );
+
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, isFetching, isError]);
+
+  /* Prothom load */
+  if (isLoading) {
+    return (
+      <div className={gridCls}>
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-[400px] animate-pulse rounded-3xl border border-zinc-800 bg-[#0a0a0a]"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  /* Prothom load-i fail */
+  if (isError && designs.length === 0) {
+    return (
+      <div className="py-24 text-center">
+        <p className="text-sm text-red-400">
+          Design load korte problem hoyeche.
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="mt-4 rounded-xl border border-white/10 px-5 py-2 text-sm text-white transition hover:bg-white/[0.06]"
+        >
+          Abar try koro
+        </button>
+      </div>
+    );
+  }
+
+  if (designs.length === 0) {
+    return (
+      <p className="py-24 text-center text-sm text-zinc-500">
+        Ei category-te ekhono kono design nei.
+      </p>
+    );
+  }
+
+  return (
+    <div className="h-full w-full">
+      <div className={gridCls}>
+        {designs.map((design, i) => (
+          <ExpCard
+            key={design._id}
+            project={design}
+            index={i % LIMIT} // ek batch-er moddhe stagger
+          />
+        ))}
+      </div>
+
+      {hasMore && <div ref={sentinelRef} className="h-10" />}
+
+      {isFetching && (
+        <p className="py-8 text-center text-sm text-zinc-500">
+          Loading more...
+        </p>
+      )}
+
+      {/* Porer page load-e error */}
+      {isError && designs.length > 0 && (
+        <div className="py-8 text-center">
+          <p className="text-sm text-red-400">Aro design load hoyni.</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="mt-3 rounded-xl border border-white/10 px-5 py-2 text-sm text-white transition hover:bg-white/[0.06]"
+          >
+            Abar try koro
+          </button>
+        </div>
+      )}
+
+      {!hasMore && !isFetching && (
+        <p className="py-8 text-center text-sm text-zinc-600">
+          Shob design dekha hoye geche
+        </p>
+      )}
+    </div>
+  );
 };
 
 export default CardsBar;
